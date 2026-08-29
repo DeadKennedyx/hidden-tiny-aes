@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="tiny-aes.vcxproj" />
+  <Project Path="tiny-aes.vcxproj" Id="4fa34437-50dd-4f21-92df-43986861cdf7" />
 </Solution>
