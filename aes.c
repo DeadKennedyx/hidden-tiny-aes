@@ -131,10 +131,7 @@ static void decode_tables(void)
   }
 }
 
-// The round constant word array, Rcon[i], contains the values given by
-// x to the power (i-1) being powers of x (x is denoted as {02}) in the field GF(2^8)
-static const uint8_t Rcon[11] = {
-  0x8d, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36 };
+// Round constants are generated on demand during key expansion.
 
 /*
  * Jordan Goulder points out in PR #12 (https://github.com/kokke/tiny-AES-C/pull/12),
@@ -158,11 +155,22 @@ static uint8_t getSBoxValue(uint8_t num)
 */
 #define getSBoxValue(num) (sbox[(num)])
 
+static uint8_t rcon_next(uint8_t x)
+{
+    if (x & 0x80) {
+        return (uint8_t)((x << 1) ^ 0x1B);
+    }
+
+    return (uint8_t)(x << 1);
+}
+
 // This function produces Nb(Nr+1) round keys. The round keys are used in each round to decrypt the states.
 static void KeyExpansion(uint8_t* RoundKey, const uint8_t* Key)
 {
-  unsigned i, j, k;
-  uint8_t tempa[4]; // Used for the column/row operations
+    unsigned i, j, k;
+    uint8_t tempa[4];
+
+    uint8_t rcon = 0x01;
 
   // The first round key is the key itself.
   for (i = 0; i < Nk; ++i)
@@ -210,7 +218,8 @@ static void KeyExpansion(uint8_t* RoundKey, const uint8_t* Key)
         tempa[3] = getSBoxValue(tempa[3]);
       }
 
-      tempa[0] = tempa[0] ^ Rcon[i/Nk];
+      tempa[0] ^= rcon;
+      rcon = rcon_next(rcon);
     }
 #if defined(AES256) && (AES256 == 1)
     if (i % Nk == 4)
