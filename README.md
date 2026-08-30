@@ -1,8 +1,8 @@
 # hidden-tiny-aes
 
-An AES-256-CBC experiment based on [tiny-AES-c](https://github.com/kokke/tiny-AES-c). It stores XOR-encoded forward and inverse S-box tables in the executable, reconstructs them when an AES context is initialized, generates round constants during key expansion, and fully unrolls the encryption and decryption round schedules.
+An AES-256-CBC experiment based on [tiny-AES-c](https://github.com/kokke/tiny-AES-c). It calculates the forward and inverse S-box values in GF(2^8), generates round constants during key expansion, and fully unrolls the encryption and decryption round schedules.
 
-The transformation changes a recognizable on-disk table signature without changing the AES computation.
+This representation removes the literal S-box and Rcon lookup tables from the executable without changing the AES result. Calculating S-box values during the rounds favors this PE-layout experiment over raw performance.
 
 ## Build and run
 

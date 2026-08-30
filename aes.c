@@ -44,9 +44,6 @@ NOTE:   String length must be evenly divisible by 16byte (str_len % 16 == 0)
 // The number of columns comprising a state in AES. This is a constant in AES. Value=4
 #define Nb 4
 
-#define TABLE_XOR_KEY 0xA7
-#define ENC_BYTE(x) ((uint8_t)((x) ^ TABLE_XOR_KEY))
-
 #if defined(AES256) && (AES256 == 1)
     #define Nk 8
     #define Nr 14
@@ -74,63 +71,6 @@ NOTE:   String length must be evenly divisible by 16byte (str_len % 16 == 0)
 // state - array holding the intermediate results during decryption.
 typedef uint8_t state_t[4][4];
 
-// The lookup-tables are marked const so they can be placed in read-only storage instead of RAM
-// The numbers below can be computed dynamically trading ROM for RAM -
-// This can be useful in (embedded) bootloader applications, where ROM is often limited.
-static const uint8_t encoded_sbox[256] = {
-  //0     1    2      3     4    5     6     7      8    9     A      B    C     D     E     F
-  ENC_BYTE(0x63), ENC_BYTE(0x7c), ENC_BYTE(0x77), ENC_BYTE(0x7b), ENC_BYTE(0xf2), ENC_BYTE(0x6b), ENC_BYTE(0x6f), ENC_BYTE(0xc5), ENC_BYTE(0x30), ENC_BYTE(0x01), ENC_BYTE(0x67), ENC_BYTE(0x2b), ENC_BYTE(0xfe), ENC_BYTE(0xd7), ENC_BYTE(0xab), ENC_BYTE(0x76),
-  ENC_BYTE(0xca), ENC_BYTE(0x82), ENC_BYTE(0xc9), ENC_BYTE(0x7d), ENC_BYTE(0xfa), ENC_BYTE(0x59), ENC_BYTE(0x47), ENC_BYTE(0xf0), ENC_BYTE(0xad), ENC_BYTE(0xd4), ENC_BYTE(0xa2), ENC_BYTE(0xaf), ENC_BYTE(0x9c), ENC_BYTE(0xa4), ENC_BYTE(0x72), ENC_BYTE(0xc0),
-  ENC_BYTE(0xb7), ENC_BYTE(0xfd), ENC_BYTE(0x93), ENC_BYTE(0x26), ENC_BYTE(0x36), ENC_BYTE(0x3f), ENC_BYTE(0xf7), ENC_BYTE(0xcc), ENC_BYTE(0x34), ENC_BYTE(0xa5), ENC_BYTE(0xe5), ENC_BYTE(0xf1), ENC_BYTE(0x71), ENC_BYTE(0xd8), ENC_BYTE(0x31), ENC_BYTE(0x15),
-  ENC_BYTE(0x04), ENC_BYTE(0xc7), ENC_BYTE(0x23), ENC_BYTE(0xc3), ENC_BYTE(0x18), ENC_BYTE(0x96), ENC_BYTE(0x05), ENC_BYTE(0x9a), ENC_BYTE(0x07), ENC_BYTE(0x12), ENC_BYTE(0x80), ENC_BYTE(0xe2), ENC_BYTE(0xeb), ENC_BYTE(0x27), ENC_BYTE(0xb2), ENC_BYTE(0x75),
-  ENC_BYTE(0x09), ENC_BYTE(0x83), ENC_BYTE(0x2c), ENC_BYTE(0x1a), ENC_BYTE(0x1b), ENC_BYTE(0x6e), ENC_BYTE(0x5a), ENC_BYTE(0xa0), ENC_BYTE(0x52), ENC_BYTE(0x3b), ENC_BYTE(0xd6), ENC_BYTE(0xb3), ENC_BYTE(0x29), ENC_BYTE(0xe3), ENC_BYTE(0x2f), ENC_BYTE(0x84),
-  ENC_BYTE(0x53), ENC_BYTE(0xd1), ENC_BYTE(0x00), ENC_BYTE(0xed), ENC_BYTE(0x20), ENC_BYTE(0xfc), ENC_BYTE(0xb1), ENC_BYTE(0x5b), ENC_BYTE(0x6a), ENC_BYTE(0xcb), ENC_BYTE(0xbe), ENC_BYTE(0x39), ENC_BYTE(0x4a), ENC_BYTE(0x4c), ENC_BYTE(0x58), ENC_BYTE(0xcf),
-  ENC_BYTE(0xd0), ENC_BYTE(0xef), ENC_BYTE(0xaa), ENC_BYTE(0xfb), ENC_BYTE(0x43), ENC_BYTE(0x4d), ENC_BYTE(0x33), ENC_BYTE(0x85), ENC_BYTE(0x45), ENC_BYTE(0xf9), ENC_BYTE(0x02), ENC_BYTE(0x7f), ENC_BYTE(0x50), ENC_BYTE(0x3c), ENC_BYTE(0x9f), ENC_BYTE(0xa8),
-  ENC_BYTE(0x51), ENC_BYTE(0xa3), ENC_BYTE(0x40), ENC_BYTE(0x8f), ENC_BYTE(0x92), ENC_BYTE(0x9d), ENC_BYTE(0x38), ENC_BYTE(0xf5), ENC_BYTE(0xbc), ENC_BYTE(0xb6), ENC_BYTE(0xda), ENC_BYTE(0x21), ENC_BYTE(0x10), ENC_BYTE(0xff), ENC_BYTE(0xf3), ENC_BYTE(0xd2),
-  ENC_BYTE(0xcd), ENC_BYTE(0x0c), ENC_BYTE(0x13), ENC_BYTE(0xec), ENC_BYTE(0x5f), ENC_BYTE(0x97), ENC_BYTE(0x44), ENC_BYTE(0x17), ENC_BYTE(0xc4), ENC_BYTE(0xa7), ENC_BYTE(0x7e), ENC_BYTE(0x3d), ENC_BYTE(0x64), ENC_BYTE(0x5d), ENC_BYTE(0x19), ENC_BYTE(0x73),
-  ENC_BYTE(0x60), ENC_BYTE(0x81), ENC_BYTE(0x4f), ENC_BYTE(0xdc), ENC_BYTE(0x22), ENC_BYTE(0x2a), ENC_BYTE(0x90), ENC_BYTE(0x88), ENC_BYTE(0x46), ENC_BYTE(0xee), ENC_BYTE(0xb8), ENC_BYTE(0x14), ENC_BYTE(0xde), ENC_BYTE(0x5e), ENC_BYTE(0x0b), ENC_BYTE(0xdb),
-  ENC_BYTE(0xe0), ENC_BYTE(0x32), ENC_BYTE(0x3a), ENC_BYTE(0x0a), ENC_BYTE(0x49), ENC_BYTE(0x06), ENC_BYTE(0x24), ENC_BYTE(0x5c), ENC_BYTE(0xc2), ENC_BYTE(0xd3), ENC_BYTE(0xac), ENC_BYTE(0x62), ENC_BYTE(0x91), ENC_BYTE(0x95), ENC_BYTE(0xe4), ENC_BYTE(0x79),
-  ENC_BYTE(0xe7), ENC_BYTE(0xc8), ENC_BYTE(0x37), ENC_BYTE(0x6d), ENC_BYTE(0x8d), ENC_BYTE(0xd5), ENC_BYTE(0x4e), ENC_BYTE(0xa9), ENC_BYTE(0x6c), ENC_BYTE(0x56), ENC_BYTE(0xf4), ENC_BYTE(0xea), ENC_BYTE(0x65), ENC_BYTE(0x7a), ENC_BYTE(0xae), ENC_BYTE(0x08),
-  ENC_BYTE(0xba), ENC_BYTE(0x78), ENC_BYTE(0x25), ENC_BYTE(0x2e), ENC_BYTE(0x1c), ENC_BYTE(0xa6), ENC_BYTE(0xb4), ENC_BYTE(0xc6), ENC_BYTE(0xe8), ENC_BYTE(0xdd), ENC_BYTE(0x74), ENC_BYTE(0x1f), ENC_BYTE(0x4b), ENC_BYTE(0xbd), ENC_BYTE(0x8b), ENC_BYTE(0x8a),
-  ENC_BYTE(0x70), ENC_BYTE(0x3e), ENC_BYTE(0xb5), ENC_BYTE(0x66), ENC_BYTE(0x48), ENC_BYTE(0x03), ENC_BYTE(0xf6), ENC_BYTE(0x0e), ENC_BYTE(0x61), ENC_BYTE(0x35), ENC_BYTE(0x57), ENC_BYTE(0xb9), ENC_BYTE(0x86), ENC_BYTE(0xc1), ENC_BYTE(0x1d), ENC_BYTE(0x9e),
-  ENC_BYTE(0xe1), ENC_BYTE(0xf8), ENC_BYTE(0x98), ENC_BYTE(0x11), ENC_BYTE(0x69), ENC_BYTE(0xd9), ENC_BYTE(0x8e), ENC_BYTE(0x94), ENC_BYTE(0x9b), ENC_BYTE(0x1e), ENC_BYTE(0x87), ENC_BYTE(0xe9), ENC_BYTE(0xce), ENC_BYTE(0x55), ENC_BYTE(0x28), ENC_BYTE(0xdf),
-  ENC_BYTE(0x8c), ENC_BYTE(0xa1), ENC_BYTE(0x89), ENC_BYTE(0x0d), ENC_BYTE(0xbf), ENC_BYTE(0xe6), ENC_BYTE(0x42), ENC_BYTE(0x68), ENC_BYTE(0x41), ENC_BYTE(0x99), ENC_BYTE(0x2d), ENC_BYTE(0x0f), ENC_BYTE(0xb0), ENC_BYTE(0x54), ENC_BYTE(0xbb), ENC_BYTE(0x16) };
-
-static uint8_t sbox[256];
-
-#if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
-static const uint8_t encoded_rsbox[256] = {
-  ENC_BYTE(0x52), ENC_BYTE(0x09), ENC_BYTE(0x6a), ENC_BYTE(0xd5), ENC_BYTE(0x30), ENC_BYTE(0x36), ENC_BYTE(0xa5), ENC_BYTE(0x38), ENC_BYTE(0xbf), ENC_BYTE(0x40), ENC_BYTE(0xa3), ENC_BYTE(0x9e), ENC_BYTE(0x81), ENC_BYTE(0xf3), ENC_BYTE(0xd7), ENC_BYTE(0xfb),
-  ENC_BYTE(0x7c), ENC_BYTE(0xe3), ENC_BYTE(0x39), ENC_BYTE(0x82), ENC_BYTE(0x9b), ENC_BYTE(0x2f), ENC_BYTE(0xff), ENC_BYTE(0x87), ENC_BYTE(0x34), ENC_BYTE(0x8e), ENC_BYTE(0x43), ENC_BYTE(0x44), ENC_BYTE(0xc4), ENC_BYTE(0xde), ENC_BYTE(0xe9), ENC_BYTE(0xcb),
-  ENC_BYTE(0x54), ENC_BYTE(0x7b), ENC_BYTE(0x94), ENC_BYTE(0x32), ENC_BYTE(0xa6), ENC_BYTE(0xc2), ENC_BYTE(0x23), ENC_BYTE(0x3d), ENC_BYTE(0xee), ENC_BYTE(0x4c), ENC_BYTE(0x95), ENC_BYTE(0x0b), ENC_BYTE(0x42), ENC_BYTE(0xfa), ENC_BYTE(0xc3), ENC_BYTE(0x4e),
-  ENC_BYTE(0x08), ENC_BYTE(0x2e), ENC_BYTE(0xa1), ENC_BYTE(0x66), ENC_BYTE(0x28), ENC_BYTE(0xd9), ENC_BYTE(0x24), ENC_BYTE(0xb2), ENC_BYTE(0x76), ENC_BYTE(0x5b), ENC_BYTE(0xa2), ENC_BYTE(0x49), ENC_BYTE(0x6d), ENC_BYTE(0x8b), ENC_BYTE(0xd1), ENC_BYTE(0x25),
-  ENC_BYTE(0x72), ENC_BYTE(0xf8), ENC_BYTE(0xf6), ENC_BYTE(0x64), ENC_BYTE(0x86), ENC_BYTE(0x68), ENC_BYTE(0x98), ENC_BYTE(0x16), ENC_BYTE(0xd4), ENC_BYTE(0xa4), ENC_BYTE(0x5c), ENC_BYTE(0xcc), ENC_BYTE(0x5d), ENC_BYTE(0x65), ENC_BYTE(0xb6), ENC_BYTE(0x92),
-  ENC_BYTE(0x6c), ENC_BYTE(0x70), ENC_BYTE(0x48), ENC_BYTE(0x50), ENC_BYTE(0xfd), ENC_BYTE(0xed), ENC_BYTE(0xb9), ENC_BYTE(0xda), ENC_BYTE(0x5e), ENC_BYTE(0x15), ENC_BYTE(0x46), ENC_BYTE(0x57), ENC_BYTE(0xa7), ENC_BYTE(0x8d), ENC_BYTE(0x9d), ENC_BYTE(0x84),
-  ENC_BYTE(0x90), ENC_BYTE(0xd8), ENC_BYTE(0xab), ENC_BYTE(0x00), ENC_BYTE(0x8c), ENC_BYTE(0xbc), ENC_BYTE(0xd3), ENC_BYTE(0x0a), ENC_BYTE(0xf7), ENC_BYTE(0xe4), ENC_BYTE(0x58), ENC_BYTE(0x05), ENC_BYTE(0xb8), ENC_BYTE(0xb3), ENC_BYTE(0x45), ENC_BYTE(0x06),
-  ENC_BYTE(0xd0), ENC_BYTE(0x2c), ENC_BYTE(0x1e), ENC_BYTE(0x8f), ENC_BYTE(0xca), ENC_BYTE(0x3f), ENC_BYTE(0x0f), ENC_BYTE(0x02), ENC_BYTE(0xc1), ENC_BYTE(0xaf), ENC_BYTE(0xbd), ENC_BYTE(0x03), ENC_BYTE(0x01), ENC_BYTE(0x13), ENC_BYTE(0x8a), ENC_BYTE(0x6b),
-  ENC_BYTE(0x3a), ENC_BYTE(0x91), ENC_BYTE(0x11), ENC_BYTE(0x41), ENC_BYTE(0x4f), ENC_BYTE(0x67), ENC_BYTE(0xdc), ENC_BYTE(0xea), ENC_BYTE(0x97), ENC_BYTE(0xf2), ENC_BYTE(0xcf), ENC_BYTE(0xce), ENC_BYTE(0xf0), ENC_BYTE(0xb4), ENC_BYTE(0xe6), ENC_BYTE(0x73),
-  ENC_BYTE(0x96), ENC_BYTE(0xac), ENC_BYTE(0x74), ENC_BYTE(0x22), ENC_BYTE(0xe7), ENC_BYTE(0xad), ENC_BYTE(0x35), ENC_BYTE(0x85), ENC_BYTE(0xe2), ENC_BYTE(0xf9), ENC_BYTE(0x37), ENC_BYTE(0xe8), ENC_BYTE(0x1c), ENC_BYTE(0x75), ENC_BYTE(0xdf), ENC_BYTE(0x6e),
-  ENC_BYTE(0x47), ENC_BYTE(0xf1), ENC_BYTE(0x1a), ENC_BYTE(0x71), ENC_BYTE(0x1d), ENC_BYTE(0x29), ENC_BYTE(0xc5), ENC_BYTE(0x89), ENC_BYTE(0x6f), ENC_BYTE(0xb7), ENC_BYTE(0x62), ENC_BYTE(0x0e), ENC_BYTE(0xaa), ENC_BYTE(0x18), ENC_BYTE(0xbe), ENC_BYTE(0x1b),
-  ENC_BYTE(0xfc), ENC_BYTE(0x56), ENC_BYTE(0x3e), ENC_BYTE(0x4b), ENC_BYTE(0xc6), ENC_BYTE(0xd2), ENC_BYTE(0x79), ENC_BYTE(0x20), ENC_BYTE(0x9a), ENC_BYTE(0xdb), ENC_BYTE(0xc0), ENC_BYTE(0xfe), ENC_BYTE(0x78), ENC_BYTE(0xcd), ENC_BYTE(0x5a), ENC_BYTE(0xf4),
-  ENC_BYTE(0x1f), ENC_BYTE(0xdd), ENC_BYTE(0xa8), ENC_BYTE(0x33), ENC_BYTE(0x88), ENC_BYTE(0x07), ENC_BYTE(0xc7), ENC_BYTE(0x31), ENC_BYTE(0xb1), ENC_BYTE(0x12), ENC_BYTE(0x10), ENC_BYTE(0x59), ENC_BYTE(0x27), ENC_BYTE(0x80), ENC_BYTE(0xec), ENC_BYTE(0x5f),
-  ENC_BYTE(0x60), ENC_BYTE(0x51), ENC_BYTE(0x7f), ENC_BYTE(0xa9), ENC_BYTE(0x19), ENC_BYTE(0xb5), ENC_BYTE(0x4a), ENC_BYTE(0x0d), ENC_BYTE(0x2d), ENC_BYTE(0xe5), ENC_BYTE(0x7a), ENC_BYTE(0x9f), ENC_BYTE(0x93), ENC_BYTE(0xc9), ENC_BYTE(0x9c), ENC_BYTE(0xef),
-  ENC_BYTE(0xa0), ENC_BYTE(0xe0), ENC_BYTE(0x3b), ENC_BYTE(0x4d), ENC_BYTE(0xae), ENC_BYTE(0x2a), ENC_BYTE(0xf5), ENC_BYTE(0xb0), ENC_BYTE(0xc8), ENC_BYTE(0xeb), ENC_BYTE(0xbb), ENC_BYTE(0x3c), ENC_BYTE(0x83), ENC_BYTE(0x53), ENC_BYTE(0x99), ENC_BYTE(0x61),
-  ENC_BYTE(0x17), ENC_BYTE(0x2b), ENC_BYTE(0x04), ENC_BYTE(0x7e), ENC_BYTE(0xba), ENC_BYTE(0x77), ENC_BYTE(0xd6), ENC_BYTE(0x26), ENC_BYTE(0xe1), ENC_BYTE(0x69), ENC_BYTE(0x14), ENC_BYTE(0x63), ENC_BYTE(0x55), ENC_BYTE(0x21), ENC_BYTE(0x0c), ENC_BYTE(0x7d) };
-
-static uint8_t rsbox[256];
-#endif
-
-static void decode_tables(void)
-{
-  for (size_t i = 0; i < 256; i++) {
-    sbox[i] = encoded_sbox[i] ^ TABLE_XOR_KEY;
-
-#if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
-    rsbox[i] = encoded_rsbox[i] ^ TABLE_XOR_KEY;
-#endif
-  }
-}
-
 // Round constants are generated on demand during key expansion.
 
 /*
@@ -147,13 +87,85 @@ static void decode_tables(void)
 /*****************************************************************************/
 /* Private functions:                                                        */
 /*****************************************************************************/
-/*
-static uint8_t getSBoxValue(uint8_t num)
+static uint8_t rotl8(uint8_t x, unsigned int shift)
 {
-  return sbox[num];
+  return (uint8_t)(
+    (x << shift) |
+    (x >> (8 - shift))
+  );
 }
-*/
-#define getSBoxValue(num) (sbox[(num)])
+
+static uint8_t gf_mul(uint8_t a, uint8_t b)
+{
+  uint8_t result = 0;
+
+  for (int i = 0; i < 8; i++)
+  {
+    if (b & 1)
+      result ^= a;
+
+    if (a & 0x80)
+      a = (uint8_t)((a << 1) ^ 0x1B);
+    else
+      a = (uint8_t)(a << 1);
+
+    b >>= 1;
+  }
+
+  return result;
+}
+
+static uint8_t gf_pow(uint8_t base, uint8_t exponent)
+{
+  uint8_t result = 1;
+
+  while (exponent)
+  {
+    if (exponent & 1)
+      result = gf_mul(result, base);
+
+    base = gf_mul(base, base);
+    exponent >>= 1;
+  }
+
+  return result;
+}
+
+static uint8_t gf_inv(uint8_t x)
+{
+  if (x == 0)
+    return 0;
+
+  return gf_pow(x, 254);
+}
+
+static uint8_t getSBoxValue(uint8_t x)
+{
+  uint8_t y = gf_inv(x);
+
+  return (uint8_t)(
+    y ^
+    rotl8(y, 1) ^
+    rotl8(y, 2) ^
+    rotl8(y, 3) ^
+    rotl8(y, 4) ^
+    0x63
+  );
+}
+
+static uint8_t getSBoxInvert(uint8_t x)
+{
+  uint8_t y;
+
+  y = (uint8_t)(
+    rotl8(x, 1) ^
+    rotl8(x, 3) ^
+    rotl8(x, 6) ^
+    0x05
+  );
+
+  return gf_inv(y);
+}
 
 static uint8_t rcon_next(uint8_t x)
 {
@@ -243,8 +255,6 @@ static void KeyExpansion(uint8_t* RoundKey, const uint8_t* Key)
 
 void AES_init_ctx(struct AES_ctx* ctx, const uint8_t* key)
 {
-    decode_tables();
-
     KeyExpansion(ctx->RoundKey, key);
 }
 
@@ -254,8 +264,6 @@ void AES_init_ctx_iv(
     const uint8_t* key,
     const uint8_t* iv)
 {
-    decode_tables();
-
     KeyExpansion(ctx->RoundKey, key);
 
     memcpy(ctx->Iv, iv, AES_BLOCKLEN);
@@ -370,14 +378,6 @@ static uint8_t Multiply(uint8_t x, uint8_t y)
 #endif
 
 #if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
-/*
-static uint8_t getSBoxInvert(uint8_t num)
-{
-  return rsbox[num];
-}
-*/
-#define getSBoxInvert(num) (rsbox[(num)])
-
 // MixColumns function mixes the columns of the state matrix.
 // The method used to multiply may be difficult to understand for the inexperienced.
 // Please use the references to gain more information.
