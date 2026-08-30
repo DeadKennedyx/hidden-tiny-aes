@@ -444,55 +444,103 @@ static void InvShiftRows(state_t* state)
 #endif // #if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
 
 // Cipher is the main function that encrypts the PlainText.
+#define CIPHER_ROUND(round_index)             \
+  {                                           \
+    SubBytes(state);                          \
+    ShiftRows(state);                         \
+    MixColumns(state);                        \
+    AddRoundKey((round_index), state, RoundKey); \
+  }
+
+#define CIPHER_FINAL_ROUND(round_index)       \
+  {                                           \
+    SubBytes(state);                          \
+    ShiftRows(state);                         \
+    AddRoundKey((round_index), state, RoundKey); \
+  }
+
 static void Cipher(state_t* state, const uint8_t* RoundKey)
 {
-  uint8_t round = 0;
-
   // Add the First round key to the state before starting the rounds.
   AddRoundKey(0, state, RoundKey);
 
-  // There will be Nr rounds.
-  // The first Nr-1 rounds are identical.
-  // These Nr rounds are executed in the loop below.
-  // Last one without MixColumns()
-  for (round = 1; ; ++round)
-  {
-    SubBytes(state);
-    ShiftRows(state);
-    if (round == Nr) {
-      break;
-    }
-    MixColumns(state);
-    AddRoundKey(round, state, RoundKey);
-  }
-  // Add round key to last round
-  AddRoundKey(Nr, state, RoundKey);
+  // Expand every full round at compile time. The selected AES variant controls
+  // which extra calls survive preprocessing; the generated code has no round loop.
+  CIPHER_ROUND(1);
+  CIPHER_ROUND(2);
+  CIPHER_ROUND(3);
+  CIPHER_ROUND(4);
+  CIPHER_ROUND(5);
+  CIPHER_ROUND(6);
+  CIPHER_ROUND(7);
+  CIPHER_ROUND(8);
+  CIPHER_ROUND(9);
+
+#if Nr > 10
+  CIPHER_ROUND(10);
+  CIPHER_ROUND(11);
+#endif
+
+#if Nr > 12
+  CIPHER_ROUND(12);
+  CIPHER_ROUND(13);
+#endif
+
+  // The final round omits MixColumns.
+  CIPHER_FINAL_ROUND(Nr);
 }
 
+#undef CIPHER_FINAL_ROUND
+#undef CIPHER_ROUND
+
 #if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
+#define INV_CIPHER_ROUND(round_index)         \
+  {                                           \
+    InvShiftRows(state);                      \
+    InvSubBytes(state);                       \
+    AddRoundKey((round_index), state, RoundKey); \
+    InvMixColumns(state);                     \
+  }
+
+#define INV_CIPHER_FINAL_ROUND()              \
+  {                                           \
+    InvShiftRows(state);                      \
+    InvSubBytes(state);                       \
+    AddRoundKey(0, state, RoundKey);           \
+  }
+
 static void InvCipher(state_t* state, const uint8_t* RoundKey)
 {
-  uint8_t round = 0;
-
   // Add the First round key to the state before starting the rounds.
   AddRoundKey(Nr, state, RoundKey);
 
-  // There will be Nr rounds.
-  // The first Nr-1 rounds are identical.
-  // These Nr rounds are executed in the loop below.
-  // Last one without InvMixColumn()
-  for (round = (Nr - 1); ; --round)
-  {
-    InvShiftRows(state);
-    InvSubBytes(state);
-    AddRoundKey(round, state, RoundKey);
-    if (round == 0) {
-      break;
-    }
-    InvMixColumns(state);
-  }
+  // Expand the inverse schedule in descending round-key order.
+#if Nr > 12
+  INV_CIPHER_ROUND(13);
+  INV_CIPHER_ROUND(12);
+#endif
 
+#if Nr > 10
+  INV_CIPHER_ROUND(11);
+  INV_CIPHER_ROUND(10);
+#endif
+
+  INV_CIPHER_ROUND(9);
+  INV_CIPHER_ROUND(8);
+  INV_CIPHER_ROUND(7);
+  INV_CIPHER_ROUND(6);
+  INV_CIPHER_ROUND(5);
+  INV_CIPHER_ROUND(4);
+  INV_CIPHER_ROUND(3);
+  INV_CIPHER_ROUND(2);
+  INV_CIPHER_ROUND(1);
+
+  // The final inverse round omits InvMixColumns.
+  INV_CIPHER_FINAL_ROUND();
 }
+
+#undef INV_CIPHER_FINAL_ROUND
+#undef INV_CIPHER_ROUND
 #endif // #if (defined(CBC) && CBC == 1) || (defined(ECB) && ECB == 1)
 
 /*****************************************************************************/
