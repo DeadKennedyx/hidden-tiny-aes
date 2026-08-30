@@ -2,7 +2,7 @@
 
 An AES-256-CBC experiment based on [tiny-AES-c](https://github.com/kokke/tiny-AES-c). It calculates the forward and inverse S-box values in GF(2^8), generates round constants during key expansion, and fully unrolls the encryption and decryption round schedules.
 
-This representation removes the literal S-box and Rcon lookup tables from the executable without changing the AES result. Calculating S-box values during the rounds favors this PE-layout experiment over raw performance.
+This representation removes the literal S-box and Rcon lookup tables from the executable without changing the AES result.
 
 ## Build and run
 
